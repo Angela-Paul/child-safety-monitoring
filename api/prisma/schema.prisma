@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARENT
+  STAFF
+  ADMIN
+}
+
+enum CodeStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+enum HandoverOutcome {
+  RELEASED
+  REFUSED
+}
+
+model User {
+  id        Int           @id @default(autoincrement())
+  email     String        @unique
+  name      String
+  phone     String?
+  password  String
+  role      Role          @default(PARENT)
+  createdAt DateTime      @default(now())
+  children  Child[]
+  handovers HandoverLog[]
+}
+
+model Child {
+  id        Int           @id @default(autoincrement())
+  name      String
+  parentId  Int
+  parent    User          @relation(fields: [parentId], references: [id])
+  createdAt DateTime      @default(now())
+  guardians Guardian[]
+  codes     PickupCode[]
+  handovers HandoverLog[]
+}
+
+model Guardian {
+  id           Int           @id @default(autoincrement())
+  childId      Int
+  child        Child         @relation(fields: [childId], references: [id])
+  name         String
+  phone        String
+  relationship String
+  idLast4      String
+  codes        PickupCode[]
+  handovers    HandoverLog[]
+}
+
+model PickupCode {
+  id         Int        @id @default(autoincrement())
+  childId    Int
+  child      Child      @relation(fields: [childId], references: [id])
+  guardianId Int
+  guardian   Guardian   @relation(fields: [guardianId], references: [id])
+  codeHash   String
+  status     CodeStatus @default(ACTIVE)
+  expiresAt  DateTime
+  createdAt  DateTime   @default(now())
+}
+
+model HandoverLog {
+  id         Int             @id @default(autoincrement())
+  childId    Int
+  child      Child           @relation(fields: [childId], references: [id])
+  guardianId Int?
+  guardian   Guardian?       @relation(fields: [guardianId], references: [id])
+  staffId    Int
+  staff      User            @relation(fields: [staffId], references: [id])
+  outcome    HandoverOutcome
+  reason     String?
+  createdAt  DateTime        @default(now())
+}
